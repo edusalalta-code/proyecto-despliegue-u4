@@ -1,7 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = rawApiUrl.trim().replace(/^\[|\]$/g, '').replace(/\/+$/, '');
+
 const items = ref([]);
 const nuevoTitulo = ref('');
 const cargando = ref(false);
@@ -10,6 +12,7 @@ const cargarItems = async () => {
   cargando.value = true;
   try {
     const res = await fetch(`${API_URL}/api/items`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     items.value = await res.json();
   } catch (e) {
     console.error('Error cargando datos:', e);
@@ -20,17 +23,25 @@ const cargarItems = async () => {
 
 const agregarItem = async () => {
   if (!nuevoTitulo.value.trim()) return;
-  await fetch(`${API_URL}/api/items`, {
+  const res = await fetch(`${API_URL}/api/items`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ titulo: nuevoTitulo.value })
+    body: JSON.stringify({ titulo: nuevoTitulo.value.trim() })
   });
+  if (!res.ok) {
+    console.error('Error creando item:', res.status);
+    return;
+  }
   nuevoTitulo.value = '';
   await cargarItems();
 };
 
 const eliminarItem = async (id) => {
-  await fetch(`${API_URL}/api/items/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_URL}/api/items/${id}`, { method: 'DELETE' });
+  if (!res.ok) {
+    console.error('Error eliminando item:', res.status);
+    return;
+  }
   await cargarItems();
 };
 
